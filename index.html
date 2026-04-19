@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tubeless Sealant Calculator</title>
+  <style>
+    :root {
+      --bg: #111418;
+      --panel: #1a1f26;
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3fb950;
+      --border: #30363d;
+      --input-bg: #0d1117;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    main {
+      width: 100%;
+      max-width: 520px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 0.25rem 0;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    label {
+      display: block;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    label span.lbl {
+      display: block;
+      margin-bottom: 0.35rem;
+      color: var(--fg);
+    }
+    label span.hint {
+      display: block;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 0.2rem;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      background: var(--input-bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    input[type="number"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .input-row input[type="number"] {
+      flex: 1;
+    }
+    .unit-toggle {
+      display: inline-flex;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .unit-toggle button {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      padding: 0 0.9rem;
+      font-size: 0.9rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .unit-toggle button.active {
+      background: var(--accent);
+      color: #0d1117;
+      font-weight: 600;
+    }
+    .unit-toggle button:focus { outline: none; }
+    .result {
+      text-align: center;
+      padding: 1.5rem 1rem;
+    }
+    .result .ml {
+      font-size: 2.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .result .ml-unit {
+      font-size: 1.2rem;
+      color: var(--muted);
+      margin-left: 0.25rem;
+    }
+    .result .oz {
+      color: var(--muted);
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+    .result .per {
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.4rem;
+    }
+    .result .note {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 0.75rem;
+    }
+    details {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    details summary {
+      cursor: pointer;
+      padding: 0.25rem 0;
+    }
+    details code {
+      background: var(--input-bg);
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+      font-size: 0.85em;
+    }
+    details p { line-height: 1.5; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tubeless Sealant Calculator</h1>
+
+    <form class="card" id="form" autocomplete="off">
+      <label>
+        <span class="lbl">Rim size</span>
+        <select id="rim-preset">
+          <option value="622">700c / 29" (622 mm)</option>
+          <option value="584">650b / 27.5" (584 mm)</option>
+          <option value="559">26" (559 mm)</option>
+          <option value="custom">Custom (enter mm)</option>
+        </select>
+      </label>
+
+      <label>
+        <span class="lbl">Rim bead seat diameter (mm)</span>
+        <input type="number" id="rim-diameter" value="622" min="100" max="1000" step="1" disabled>
+        <span class="hint">Auto-set by preset. Select "Custom" to edit.</span>
+      </label>
+
+      <label>
+        <span class="lbl">Measured tire width</span>
+        <div class="input-row">
+          <input type="number" id="tire-width" value="55" min="10" max="150" step="0.5">
+          <div class="unit-toggle" role="group" aria-label="Tire width unit">
+            <button type="button" data-unit="mm" class="active">mm</button>
+            <button type="button" data-unit="in">in</button>
+          </div>
+        </div>
+        <span class="hint">Width of the inflated tire. Use calipers for mm, or the sidewall marking (e.g. 2.35") for inches.</span>
+      </label>
+
+      <label>
+        <span class="lbl">Sealant film thickness (mm)</span>
+        <input type="number" id="thickness" value="0.3" min="0.1" max="1.0" step="0.05">
+        <span class="hint">0.3 mm is the typical assumption for fresh sealant coverage.</span>
+      </label>
+    </form>
+
+    <div class="card result">
+      <div class="per">Per tire</div>
+      <div>
+        <span class="ml" id="out-ml">—</span><span class="ml-unit">mL</span>
+      </div>
+      <div class="oz"><span id="out-oz">—</span> fl oz (US)</div>
+      <div class="note" id="out-note"></div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>How is this calculated?</summary>
+        <p>
+          The inflated tire is approximated as a torus with minor radius
+          <code>r = W/2</code> (half the measured tire width) and major radius
+          <code>R = D/2 + W/2</code> (rim radius plus half the tire width, i.e.
+          the center of the tube).
+        </p>
+        <p>
+          The torus surface area is <code>A = 4π²Rr</code>. Multiplying by a
+          desired sealant film thickness <code>t</code> gives the coating
+          volume: <code>V = 4π²Rr·t</code>. Converting mm³ to mL gives the
+          final answer.
+        </p>
+        <p>
+          This is a rough estimate. Actual sealant needs depend on tire
+          porosity, puncture rate, climate, and sealant brand. When in doubt,
+          round up.
+        </p>
+      </details>
+    </div>
+
+    <footer>
+      Method adapted from
+      <a href="https://nminus1bikes.substack.com/p/quit-guessing-how-much-tubeless-sealant" target="_blank" rel="noopener">N-1 Bikes</a>.
+    </footer>
+  </main>
+
+  <script>
+    const preset = document.getElementById('rim-preset');
+    const rimD = document.getElementById('rim-diameter');
+    const tireW = document.getElementById('tire-width');
+    const thickness = document.getElementById('thickness');
+    const outMl = document.getElementById('out-ml');
+    const outOz = document.getElementById('out-oz');
+    const outNote = document.getElementById('out-note');
+    const unitButtons = document.querySelectorAll('.unit-toggle button');
+
+    const ML_PER_FL_OZ = 29.5735;
+    const MM_PER_IN = 25.4;
+    let widthUnit = 'mm';
+
+    function compute() {
+      const D = parseFloat(rimD.value);
+      const Wraw = parseFloat(tireW.value);
+      const t = parseFloat(thickness.value);
+      const W = widthUnit === 'in' ? Wraw * MM_PER_IN : Wraw;
+
+      if (!isFinite(D) || !isFinite(W) || !isFinite(t) || D <= 0 || W <= 0 || t <= 0) {
+        outMl.textContent = '—';
+        outOz.textContent = '—';
+        outNote.textContent = 'Enter valid values for all fields.';
+        return;
+      }
+
+      const r = W / 2;
+      const R = D / 2 + r;
+      const surfaceMm2 = 4 * Math.PI * Math.PI * R * r;
+      const volumeMm3 = surfaceMm2 * t;
+      const volumeMl = volumeMm3 / 1000;
+      const volumeOz = volumeMl / ML_PER_FL_OZ;
+
+      outMl.textContent = volumeMl.toFixed(0);
+      outOz.textContent = volumeOz.toFixed(1);
+      const widthNote = widthUnit === 'in'
+        ? `Width: ${Wraw}" ≈ ${W.toFixed(1)} mm`
+        : `Width: ${W.toFixed(1)} mm`;
+      outNote.textContent = `${widthNote} · film: ${t} mm`;
+    }
+
+    function setUnit(unit) {
+      if (unit === widthUnit) return;
+      const current = parseFloat(tireW.value);
+      if (unit === 'in') {
+        tireW.min = 0.5;
+        tireW.max = 5;
+        tireW.step = 0.05;
+        if (isFinite(current)) tireW.value = (current / MM_PER_IN).toFixed(2);
+      } else {
+        tireW.min = 10;
+        tireW.max = 150;
+        tireW.step = 0.5;
+        if (isFinite(current)) tireW.value = (current * MM_PER_IN).toFixed(1);
+      }
+      widthUnit = unit;
+      unitButtons.forEach(b => b.classList.toggle('active', b.dataset.unit === unit));
+      compute();
+    }
+
+    preset.addEventListener('change', () => {
+      if (preset.value === 'custom') {
+        rimD.disabled = false;
+        rimD.focus();
+      } else {
+        rimD.disabled = true;
+        rimD.value = preset.value;
+      }
+      compute();
+    });
+
+    unitButtons.forEach(b => b.addEventListener('click', () => setUnit(b.dataset.unit)));
+
+    [rimD, tireW, thickness].forEach(el => el.addEventListener('input', compute));
+
+    compute();
+  </script>
+</body>
+</html>

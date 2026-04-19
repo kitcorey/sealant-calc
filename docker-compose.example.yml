@@ -1,0 +1,71 @@
+# Example compose file. Copy to docker-compose.yml and edit the HOST, DNS,
+# NETWORK, and DDNS sections to match your environment.
+#
+#   cp docker-compose.example.yml docker-compose.yml
+#
+# Assumes a Traefik instance is already running on an external Docker network,
+# with `web` (:80) and `web-secure` (:443) entrypoints and appropriate cert
+# resolvers configured. The labels below use two cert resolvers:
+#   - `stepca` for the internal .lan hostname (internal CA)
+#   - `le`     for the public hostname (Let's Encrypt, HTTP-01 challenge)
+# Rename, drop, or duplicate router/middleware blocks as needed.
+
+services:
+  sealant-calc:
+    build: .
+    image: sealant-calc:latest
+    container_name: "sealant-calc"
+    # Point at your internal resolver if you use split-horizon DNS.
+    dns: 192.168.1.1
+    dns_search: lan.example.com
+    environment:
+      - TZ=UTC
+    restart: unless-stopped
+    networks:
+      # Change to whatever external network your Traefik instance is on.
+      - webserver_lan
+    labels:
+      - "traefik.enable=true"
+
+      # --- Internal hostname (stepca / internal CA) -----------------------
+      - "traefik.http.middlewares.sealant-calc-lan_https.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.sealant-calc-lan_https.redirectscheme.permanent=true"
+      - "traefik.http.routers.sealant-calc-lan.entrypoints=web"
+      - "traefik.http.routers.sealant-calc-lan.rule=Host(`sealant-calc.lan.example.com`)"
+      - "traefik.http.routers.sealant-calc-lan.middlewares=sealant-calc-lan_https@docker"
+      - "traefik.http.routers.sealant-calc-lan_https.rule=Host(`sealant-calc.lan.example.com`)"
+      - "traefik.http.routers.sealant-calc-lan_https.tls=true"
+      - "traefik.http.routers.sealant-calc-lan_https.entrypoints=web-secure"
+      - "traefik.http.routers.sealant-calc-lan_https.tls.certresolver=stepca"
+
+      # --- Public hostname (Let's Encrypt) -- remove if not exposing publicly
+      - "traefik.http.middlewares.sealant-calc-pub_https.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.sealant-calc-pub_https.redirectscheme.permanent=true"
+      - "traefik.http.routers.sealant-calc-pub.entrypoints=web"
+      - "traefik.http.routers.sealant-calc-pub.rule=Host(`sealant-calc.example.com`)"
+      - "traefik.http.routers.sealant-calc-pub.middlewares=sealant-calc-pub_https@docker"
+      - "traefik.http.routers.sealant-calc-pub_https.rule=Host(`sealant-calc.example.com`)"
+      - "traefik.http.routers.sealant-calc-pub_https.tls=true"
+      - "traefik.http.routers.sealant-calc-pub_https.entrypoints=web-secure"
+      - "traefik.http.routers.sealant-calc-pub_https.tls.certresolver=le"
+
+      - "traefik.http.services.sealant-calc.loadbalancer.server.port=80"
+
+  # Optional: Namecheap Dynamic DNS updater for the public hostname.
+  # Remove this service if you don't need it. The env_file should contain
+  # `NC_PASS=<your-namecheap-ddns-password>` and be kept out of git.
+  # Requires that an "A + Dynamic DNS" record for the host already exists
+  # in the Namecheap control panel — this updater only refreshes it.
+  sealant-calc_ddns:
+    container_name: sealant-calc_ddns
+    image: linuxshots/namecheap-ddns
+    restart: unless-stopped
+    env_file:
+      - ./namecheap-ddns.env
+    environment:
+      NC_HOST: "sealant-calc"
+      NC_DOMAIN: "example.com"
+
+networks:
+  webserver_lan:
+    external: true
